@@ -434,7 +434,7 @@ def verticalize(sp):
         n = len(c["items"]); items = []
         for i, it in enumerate(c["items"]):
             if n == 1: items.append(dict(it, cx=OW / 2, cy=850, h=1180, maxw=940))
-            else: items.append(dict(it, cx=[300, 560, 790][i], cy=[700, 900, 1090][i], h=780, maxw=520, rot=[-6, 2.5, 7][i]))
+            else: items.append(dict(it, cx=[285, 540, 795][i], cy=[700, 900, 1090][i], h=780, maxw=520, rot=[-6, 2.5, 7][i]))
         cards.append(dict(c, items=items, dim=0.62))
     return dict(sp, shots=shots, blocks=blocks, cards=cards, out=sp["out"].replace("_edit.mp4", "_edit_9x16.mp4"))
 
@@ -460,8 +460,8 @@ def frames(name, outdir, ts):
         cv2.imwrite(f"{outdir}/{name}_{t:07.2f}.jpg", ed.render(t, src, mat), [cv2.IMWRITE_JPEG_QUALITY, 92])
 
 ENC = ["-c:v", "libx264", "-crf", "8", "-preset", "veryfast", "-pix_fmt", "yuv420p"]          # chunk intermediates
-FINAL = ["-vf", "unsharp=5:5:0.3:5:5:0.0,noise=alls=4:allf=t", "-c:v", "libx264", "-crf", "17", "-preset", "slow",
-         "-maxrate", "20M", "-bufsize", "40M", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
+FINAL = ["-vf", "unsharp=5:5:0.3:5:5:0.0,noise=alls=3:allf=t", "-c:v", "libx264", "-crf", "20", "-preset", "slow",
+         "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
          "-color_trc", "bt709"]
 
 def video(name, T0, T1, out):
@@ -487,6 +487,9 @@ def run_all(name, procs=int(os.environ.get("BG_PROCS", "3"))):
     with open(f"work/{name}_parts.txt", "w") as f: f.write("".join(f"file '{os.path.basename(p)}'\n" for p in parts))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"work/{name}_parts.txt", "-c", "copy", f"work/{name}_video.mp4"], check=True)
     if "--noaudio" in sys.argv: return
+    finish(name, sp)
+
+def finish(name, sp):
     import bg_audio
     bg_audio.render(name, sp, f"work/{name}_audio.wav")
     os.makedirs("edited-videos", exist_ok=True)
@@ -500,3 +503,4 @@ if __name__ == "__main__":
     elif cmd == "frames": frames(name, sys.argv[3], [float(x) for x in sys.argv[4:]])
     elif cmd == "video": video(name, float(sys.argv[3]), float(sys.argv[4]), sys.argv[5])
     elif cmd == "all": run_all(name)
+    elif cmd == "finish": finish(name, load_edit(name)[1])   # audio + final encode only

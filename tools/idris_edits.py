@@ -50,7 +50,7 @@ EDITS["v3"] = dict(
              lines=[[("profit", "key", 51.16, 300)]]),
         dict(t0=52.06, t1=54.20, pos=(110, 400), color="red", maxw=900, cut_out=True, dim=0.24,
              lines=[[("minus", "key", 52.08, 300)]]),
-        dict(t0=57.62, t1=59.55, pos=(-30, 96), color="blue", fit=1980, chart="up", cut_out=True,
+        dict(t0=57.62, t1=59.55, pos=(20, 96), color="blue", fit=1880, chart="up", cut_out=True,
              lines=[[("PUDGY PENGUINS", "wall", 57.68, 0)]]),
         dict(t0=61.45, t1=64.66, pos=(110, 300), color="blue", maxw=950, chart="up", lines=[
             thin("61.52 jag|61.68 får|61.86 en"), thin("62.46 livsförändrande"),
@@ -87,9 +87,9 @@ EDITS["v2"] = dict(
             thin("19.40 tonfisk|20.08 och|20.22 nudlar"), [("varje dag", "key", 20.90, 300)]]),
         dict(t0=27.36, t1=30.26, pos=(26, 60), color="blue", fit=1868, chart="up", cut_out=True,
              lines=[[("MEMECOINS", "wall", 27.68, 0)]]),
-        dict(t0=33.82, t1=35.56, pos=(-30, 90), color="blue", fit=1980, chart="up", cut_out=True,
+        dict(t0=33.82, t1=35.56, pos=(20, 96), color="blue", fit=1880, chart="up", cut_out=True,
              lines=[[("PUDGY PENGUINS", "wall", 33.88, 0)]]),
-        dict(t0=39.52, t1=40.78, pos=(-20, 96), color="blue", fit=1960, chart="up", cut_out=True,
+        dict(t0=39.52, t1=40.78, pos=(20, 96), color="blue", fit=1880, chart="up", cut_out=True,
              lines=[[("LIVSFÖRÄNDRANDE", "wall", 39.58, 0)]]),
         dict(t0=40.78, t1=43.14, pos=(110, 330), color="blue", maxw=950, cut_out=True, lines=[
             thin("40.80 Gjorde|40.96 jag|41.10 något|41.22 speciellt?", 76), [("absolut inte.", "key", 41.84, 300)]]),
