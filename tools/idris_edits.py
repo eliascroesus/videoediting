@@ -23,7 +23,7 @@ EDITS = {}
 # =========================================================================================== v3 (long story)
 C, Cp, C2, C2p = (0, 70, 1010), (0, 76, 986), (0, 92, 950), (0, 96, 930)
 EDITS["v3"] = dict(
-    src=V + "v3.mp4", out="edited-videos/idris-vsl-3-story-long_edit.mp4", trim=(8.45, 83.95), head=(650, 172),
+    src=V + "v3.mp4", out="edited-videos/idris-vsl-3-story-long_edit.mp4", trim=(8.45, 83.95), head=(650, 130), vpad=12,
     music=MUSIC, music_at=0.0, risers=[43.55, 57.66],
     shots=[(8.45, C, Cp), (12.70, W, Wp), (15.75, C, Cp), (20.30, W, Wp), (22.15, C, Cp), (26.85, W, Wp),
            (30.40, Cp, C), (34.88, W, (60, 25, 1160)), (41.90, W, Wp), (45.05, C, (0, 80, 970)),
@@ -33,7 +33,7 @@ EDITS["v3"] = dict(
         dict(t0=9.10, t1=12.70, pos=(110, 300), color="blue", maxw=940, cut_out=True, lines=[
             thin("9.22 För|9.86 över|10.10 två|10.36 år|10.56 sen"),
             thin("11.24 var|11.44 jag"), [("19 år", "key", 11.58, 300)], thin("12.16 gammal")]),
-        dict(t0=13.00, t1=15.75, pos=(20, 84), color="red", fit=1880, chart="down", cut_out=True,
+        dict(t0=13.00, t1=15.75, pos=(20, 30), color="red", fit=1880, chart="down", cut_out=True,
              lines=[[("350 000 KR", "wall", 13.06, 0)]]),
         dict(t0=22.15, t1=25.15, pos=(110, 318), color="red", maxw=940, lines=[
             thin("22.20 Jag|22.32 bodde|22.64 på|22.74 ett"), [("lager", "key", 22.98, 330)],
@@ -44,13 +44,13 @@ EDITS["v3"] = dict(
         dict(t0=30.40, t1=34.88, pos=(110, 300), color="red", maxw=940, cut_out=True, lines=[
             thin("30.46 Tonfisk|30.98 och|31.28 nudlar"), [("varje dag", "key", 32.70, 300)],
             thin("33.96 En|34.14 måltid|34.52 om|34.70 dagen.")]),
-        dict(t0=41.90, t1=45.05, pos=(26, 40), color="blue", fit=1868, chart="up", cut_out=True, lines=[
-            thin("41.92 Vad|42.44 är", 104), [("MEMECOINS", "wall", 43.58, 0)]]),
+        dict(t0=43.40, t1=45.05, pos=(26, 30), color="blue", fit=1868, chart="up", cut_out=True,
+             lines=[[("MEMECOINS", "wall", 43.58, 0)]]),
         dict(t0=51.10, t1=52.06, pos=(110, 400), color="blue", maxw=900, cut_out=True, dim=0.24,
              lines=[[("profit", "key", 51.16, 300)]]),
         dict(t0=52.06, t1=54.20, pos=(110, 400), color="red", maxw=900, cut_out=True, dim=0.24,
              lines=[[("minus", "key", 52.08, 300)]]),
-        dict(t0=57.62, t1=59.55, pos=(20, 96), color="blue", fit=1880, chart="up", cut_out=True,
+        dict(t0=57.62, t1=59.55, pos=(20, 30), color="blue", fit=1880, chart="up", cut_out=True,
              lines=[[("PUDGY PENGUINS", "wall", 57.68, 0)]]),
         dict(t0=61.45, t1=64.66, pos=(110, 300), color="blue", maxw=950, chart="up", lines=[
             thin("61.52 jag|61.68 får|61.86 en"), thin("62.46 livsförändrande"),

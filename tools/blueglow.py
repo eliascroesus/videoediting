@@ -427,7 +427,7 @@ def verticalize(sp):
     VW, VWp = (hx - w / 2, 0, w), (hx - w / 2 + 3, 4, w - 6)
     wc = w / 1.07; VC, VCp = (hx - wc / 2, 14, wc), (hx - wc / 2 + 3, 18, wc - 6)
     shots = [(t, VW, VWp) if a[2] >= 1150 else (t, VC, VCp) for (t, a, b) in sp["shots"]]
-    zone = (90, hy * OW / w + 46)             # free band above the head (may tuck a little behind his hair)
+    zone = (90, hy * OW / w + sp.get("vpad", 46))             # free band above the head (may tuck a little behind his hair)
     blocks = [dict(b, vert=zone) for b in sp["blocks"]]
     cards = []
     for c in sp["cards"]:

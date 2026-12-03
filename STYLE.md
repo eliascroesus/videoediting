@@ -6,8 +6,9 @@ Target: a premium, $10k-budget look. It is a mix of two things:
    studio wall, huge glowing words living *inside* the room).
 2. **Iman Gadzhi-style pacing and polish**: calm, cinematic, mature. Few effects, each one perfect.
 
-Status: **v0, built from the first 3 reference frames.** More references are coming; update this
-file when they arrive instead of guessing.
+Status: **v1, approved on the 4 Idris VSLs** (built from 3 reference frames, then corrected by the
+owner's feedback, see "Owner feedback" at the bottom). Where an older rule below disagrees with
+that section, the feedback section wins.
 
 ---
 
@@ -43,10 +44,10 @@ Rules:
 
 Two voices, always contrasted hard (thin vs. heavy):
 
-- **Support words:** Helvetica Neue Light / Thin look (free stand-in: **Inter Display Light**).
+- **Support words:** Helvetica Neue Light / Thin look (free stand-in: **Inter Tight ExtraLight**, in `assets/fonts/`).
   Sentence case, tight tracking (about -2%), white, soft white glow. Small to medium size.
-- **Keyword:** Helvetica Neue Heavy / Black look (free stand-in: **Inter Display ExtraBold or
-  Black**), tight tracking (-3 to -4%). Three approved shapes:
+- **Keyword:** Helvetica Neue Heavy / Black look (free stand-in: **Inter Tight Bold / ExtraBold
+  italic**), tight tracking (-3 to -4%). Three approved shapes:
   - **Wall-to-wall word** (ref: "DEVELOPED"): ALL CAPS, upright, so big it runs edge to edge and
     slightly off both sides of the frame. One word only.
   - **Stacked keyword** (ref: "I was put into a / position"): lowercase **bold italic**, 3 to 4x
@@ -139,14 +140,36 @@ A thin, simple line graphic at **15 to 25% opacity** that says the same thing as
 
 ## 11. Export
 
-2560x1440 (or source resolution if lower), source frame rate, H.264 CRF 14 preset slow, AAC 320 kbps.
+Wide 1920x1080 and vertical 1080x1920 of every video, source frame rate, H.264 CRF 20 preset slow
+(max 10 Mbit/s), AAC 320 kbps. Files: `<name>_edit.mp4` and `<name>_edit_9x16.mp4`.
 
 ---
 
-## How it will be built
+## Owner feedback (wins over everything above)
 
-Rendered in code (Python: OpenCV, Pillow, numpy + ffmpeg), like the earlier edits in
-`eliascroesus/rickyvideoediting` (`tools/edit_youtube_paid_me.py` on its `main` branch is the engine
-to start from: word-timed `TextSeq`, easing, person cut-outs via `precompute_paid_me.py`, audio mix).
-New pieces this style needs: the multi-layer glow, gradient letter fill, text-behind-person
-compositing on every glow shot, and line-graphic draw-on.
+- **Letters are solid.** No hollow, bevelled or see-through letters: a solid lit fill (brighter
+  "spotlight" in the middle of the word) plus a hairline rim. Line graphics go *behind* the letters.
+- **Less glow.** The first version had too much. Keep the bloom soft and modest (`GLOW = 0.62` in
+  `tools/blueglow.py`); the letters must read as text first, light second.
+- **Font must match the references 1:1**: Inter Tight, thin support words large and airy, keyword
+  heavy italic.
+- **Do not over-polish the speaker.** Light denoise and sharpening only; he must not look
+  "AI-enhanced". Skin stays natural.
+- **Music starts right away** (fast fade-in at the first frame), ducked under the voice.
+- **Always deliver a 9:16 vertical version** next to the wide one.
+
+## Vertical (9:16) rules
+
+- Full-height crop centred on the speaker's head.
+- All text is centred and re-wrapped into the zone **above his head**; wall words fit the width.
+- Check every clip for where his head sits (`head=` in `tools/idris_edits.py`): if he sits higher,
+  the text zone must move up, otherwise big words end up hidden behind his head.
+- Picture cards go large and centred.
+
+## How it is built
+
+- `tools/matte.py`: person cut-out per frame (so the text can sit behind him).
+- `tools/blueglow.py`: the render engine (`python3 tools/blueglow.py <edit> all`; add `v` to the
+  edit name for the vertical version, e.g. `v3v`).
+- `tools/idris_edits.py`: the edit decisions per video (words, timings, colours, cuts, cards).
+- `tools/bg_audio.py`: voice clean-up, music ducking, sound effects, loudness.
