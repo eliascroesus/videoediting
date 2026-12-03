@@ -38,7 +38,7 @@ EDITS["v3"] = dict(
         dict(t0=22.15, t1=25.15, pos=(110, 318), color="red", maxw=940, lines=[
             thin("22.20 Jag|22.32 bodde|22.64 på|22.74 ett"), [("lager", "key", 22.98, 330)],
             thin("23.66 på|23.98 50|24.26 kvadrat")]),
-        dict(t0=26.85, t1=30.40, pos=(960, 40), align="c", maxw=1780, color="red", cut_out=True, lines=[
+        dict(t0=26.85, t1=30.40, pos=(960, 40), align="c", maxw=1780, lead=2.6, color="red", cut_out=True, lines=[
             thin("26.88 Jag|27.04 levde|27.22 på", 104) + [("25 KRONOR", "KEY", 27.36, 108)],
             thin("28.58 per|28.92 dag.", 104)]),
         dict(t0=30.40, t1=34.88, pos=(110, 300), color="red", maxw=940, cut_out=True, lines=[
@@ -55,7 +55,7 @@ EDITS["v3"] = dict(
         dict(t0=61.45, t1=64.66, pos=(110, 300), color="blue", maxw=950, chart="up", lines=[
             thin("61.52 jag|61.68 får|61.86 en"), thin("62.46 livsförändrande"),
             [("avkastning", "key", 63.42, 300)]]),
-        dict(t0=72.30, t1=75.70, pos=(960, 40), align="c", maxw=1780, color="blue", cut_out=True, lines=[
+        dict(t0=72.30, t1=75.70, pos=(960, 40), align="c", maxw=1780, lead=2.6, color="blue", cut_out=True, lines=[
             thin("72.38 jag|72.70 kan|72.86 göra|73.14 det", 104) + [("IGEN", "KEY", 73.30, 108)],
             thin("73.72 och", 104) + [("IGEN", "KEY", 74.06, 108)] + thin("74.56 och", 104) + [("IGEN.", "KEY", 74.70, 108)]]),
         dict(t0=82.25, t1=83.95, pos=(110, 330), color="blue", maxw=900, cut_out=True, lines=[
@@ -77,10 +77,10 @@ EDITS["v2"] = dict(
            (27.36, W, Wp), (30.26, C, Cp), (33.82, W, Wp), (35.56, C, Cp), (39.52, W, Wp), (40.78, C, Cp),
            (43.14, W, Wp), (47.16, C, Cp), (50.04, C2, C2p)],
     blocks=[
-        dict(t0=7.00, t1=12.15, pos=(960, 34), align="c", maxw=1780, color="red", cut_out=True, lines=[
+        dict(t0=7.00, t1=12.15, pos=(960, 34), align="c", maxw=1780, lead=2.6, color="red", cut_out=True, lines=[
             thin("7.10 För|7.60 över|7.88 två|8.14 år|8.30 sedan", 104),
             [("350 000 KR", "KEY", 9.24, 108)] + thin("10.90 i|11.30 skuld", 104)]),
-        dict(t0=16.22, t1=19.02, pos=(960, 34), align="c", maxw=1780, color="red", cut_out=True, lines=[
+        dict(t0=16.22, t1=19.02, pos=(960, 34), align="c", maxw=1780, lead=2.6, color="red", cut_out=True, lines=[
             thin("16.28 Jag|16.40 bodde|16.72 i", 104) + [("LAGER", "KEY", 16.92, 108)],
             thin("17.44 hade|17.72 bara|18.08 kallt|18.44 vatten.", 104)]),
         dict(t0=19.02, t1=21.56, pos=(110, 330), color="red", maxw=950, cut_out=True, lines=[
@@ -93,7 +93,7 @@ EDITS["v2"] = dict(
              lines=[[("LIVSFÖRÄNDRANDE", "wall", 39.58, 0)]]),
         dict(t0=40.78, t1=43.14, pos=(110, 330), color="blue", maxw=950, cut_out=True, lines=[
             thin("40.80 Gjorde|40.96 jag|41.10 något|41.22 speciellt?", 76), [("absolut inte.", "key", 41.84, 300)]]),
-        dict(t0=43.14, t1=47.16, pos=(960, 34), align="c", maxw=1780, color="blue", cut_out=True, lines=[
+        dict(t0=43.14, t1=47.16, pos=(960, 34), align="c", maxw=1780, lead=2.6, color="blue", cut_out=True, lines=[
             thin("43.18 Jag|43.42 prickade|43.82 rätt", 104) + [("EN GÅNG", "KEY", 44.18, 108)],
             thin("44.84 och|45.52 mitt|45.68 liv|45.94 förändrades.", 104)]),
         dict(t0=50.04, t1=51.65, pos=(110, 350), color="blue", maxw=940, cut_out=True, lines=[
@@ -113,7 +113,7 @@ EDITS["v1"] = dict(
     shots=[(3.25, W, Wp), (7.30, C, Cp), (11.10, W, (50, 24, 1180)), (14.24, C, Cp), (16.40, W, Wp),
            (18.16, C, Cp), (20.26, W, Wp)],
     blocks=[
-        dict(t0=3.50, t1=7.30, pos=(960, 34), align="c", maxw=1780, color="blue", cut_out=True, lines=[
+        dict(t0=3.50, t1=7.30, pos=(960, 34), align="c", maxw=1780, lead=2.6, color="blue", cut_out=True, lines=[
             thin("3.60 Jag|4.16 gjorde|4.50 absolut", 104) + [("INGENTING", "KEY", 5.48, 108)],
             thin("6.02 speciellt.", 104)]),
         dict(t0=7.30, t1=11.10, pos=(110, 200), color="blue", maxw=950, cut_out=True, lines=[
@@ -121,7 +121,7 @@ EDITS["v1"] = dict(
             thin("8.58 och|8.84 jag|9.00 prickade|9.36 rätt", 72), [("en gång.", "key", 9.74, 230)]]),
         dict(t0=14.24, t1=16.40, pos=(110, 330), color="blue", maxw=950, cut_out=True, lines=[
             thin("14.30 flera|14.90 och"), [("flera gånger", "key", 14.98, 300)]]),
-        dict(t0=16.40, t1=18.16, pos=(960, 60), align="c", maxw=1780, color="red", cut_out=True, lines=[
+        dict(t0=16.40, t1=18.16, pos=(960, 60), align="c", maxw=1780, lead=2.6, color="red", cut_out=True, lines=[
             thin("16.46 Jag|16.74 säljer", 104) + [("INGEN KURS.", "KEY", 17.00, 108)]]),
         dict(t0=20.26, t1=23.25, pos=(26, 60), color="blue", fit=1868, chart="up", cut_out=True,
              lines=[[("COMMUNITY", "wall", 20.58, 0)]]),
