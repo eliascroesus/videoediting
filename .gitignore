@@ -12,3 +12,11 @@ __MACOSX/
 .~lock*
 tmp/
 renders-tmp/
+
+# Render scratch (intermediates, mattes, models)
+work/
+
+# Raw footage, pictures and the client's music stay on the GitHub Releases, not in git
+raw-videos/vsl/
+raw-videos/larp/
+raw-videos/*.mp3
