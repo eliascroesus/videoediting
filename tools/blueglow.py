@@ -20,6 +20,19 @@ SW, SH = 1280, 720
 FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "fonts", "InterTight-")
 # Inter Tight (OFL) = closest free match to the Helvetica Neue look of the references
 FONT = {"thin": FD + "200.ttf", "key": FD + "800i.ttf", "KEY": FD + "800i.ttf", "wall": FD + "700.ttf", "med": FD + "300.ttf"}
+# Per-edit look options (an edit's "look" dict overrides these; the defaults are the approved Idris look).
+LOOK = dict(thin_glow=1.0,      # strength of the soft glow around the thin white words
+            depth=0.0,          # 0..1: slight 3D look (solid darker side on the letters, crisp, no haze)
+            shadow=0.0,         # soft dark shadow behind all text (needed on bright sky / sand)
+            lit=0.0,            # 0..1: stronger light gradient inside the coloured letters (reference look)
+            person_dim=0.80,    # how much the speaker is spared from the dim behind text (0 = dim evenly, no halo)
+            glow=1.0,           # extra multiplier on the bloom around the text
+            rim=1.0,            # coloured rim light on the speaker's edge
+            matte_lo=0.08,      # cut-out threshold (higher = ignore faint, uncertain areas)
+            matte_clear=[],     # boxes (x0, y0, x1, y1) in the 1280x720 grid where the cut-out is ignored
+            vtop=90,            # vertical version: top margin of the text zone
+            vfit=0.97,          # vertical version: width of wall words as a share of the frame
+            vpunch=1.07)        # vertical version: zoom difference between the two framings
 TRACK = {"thin": -0.012, "key": -0.03, "KEY": -0.022, "wall": -0.03, "med": -0.01}
 
 GLOW = 0.62      # overall strength of the soft bloom around the text (1.0 = very strong)
@@ -84,7 +97,7 @@ class Run:
         h, w = A.shape; self.x = int(round(x)) - P; self.y = int(round(base_y - base)) - P
         if style in ("thin", "med"):
             col = np.broadcast_to(pal["core"], (h, w, 3)).copy()
-            halo = blur(A, max(1.4, px * 0.028)) * (1 - A) * 0.5
+            halo = blur(A, max(1.4, px * 0.028)) * (1 - A) * 0.5 * LOOK["thin_glow"]
             gm = None; gw = None
         else:
             # solid lit colour: deeper at the ends of the block, a soft lighter "spotlight" in its middle,
@@ -97,19 +110,38 @@ class Run:
             k = np.clip(0.06 + 0.40 * spot * (0.55 + 0.45 * diag), 0, 0.8)[..., None]
             ends = np.clip(np.abs(u - 0.5) * 2 - 0.55, 0, 1)[..., None]
             col = pal["core"] * (1 - 0.5 * ends) + pal["deep"] * 0.5 * ends
+            L = LOOK["lit"]
+            if L:   # reference look: clearly lighter in the middle of the word, lighter top edge, deeper base
+                k = np.clip(k + L * (0.34 * spot[..., None] + 0.10 * (1 - vv)[..., None]), 0, 0.9)
             col = col * (1 - k) + pal["hl"] * k
+            if L: col = col * (1 - 0.16 * L * np.clip((vv - 0.55) / 0.45, 0, 1)[..., None])
             rim = np.clip(A - cv2.erode(A, np.ones((3, 3), np.uint8)), 0, 1)[..., None]
-            col = col * (1 - 0.30 * rim) + pal["hl"] * 0.30 * rim
+            col = col * (1 - (0.30 + 0.25 * LOOK["lit"]) * rim) + pal["hl"] * (0.30 + 0.25 * LOOK["lit"]) * rim
             halo = blur(A, 3.2) * (1 - A) * 0.26
             gm = 1; gw = max(48, px * 0.42)
-        fill = np.dstack([col * A[..., None] + pal["glow"] * halo[..., None] * 0.9, A]).astype(np.float32)
+        Dp = LOOK["depth"]
+        if Dp:   # slight 3D: a solid darker side going down-right, a light top-left edge, fully opaque, crisp
+            big = style not in ("thin", "med")
+            n = max(2, int(round(px * (0.030 if big else 0.022) * Dp))) if big else max(1, int(round(px * 0.03 * Dp)))
+            E = np.zeros_like(A)
+            for i in range(1, n + 1): E[i:, i:] = np.maximum(E[i:, i:], A[:-i, :-i])
+            side = (pal["deep"] * 0.42) if big else np.float32([0.16, 0.13, 0.12])
+            if big:
+                tl = np.clip(A - np.roll(np.roll(A, 2, 0), 2, 1), 0, 1)[..., None]      # edge facing the light
+                br = np.clip(A - np.roll(np.roll(A, -2, 0), -2, 1), 0, 1)[..., None]    # edge facing away
+                col = col * (1 - 0.55 * tl) + pal["hl"] * 0.55 * tl
+                col = col * (1 - 0.22 * br)
+            Af = np.clip(A * 1.15, 0, 1); Ea = np.clip(E * 1.15, 0, 1) * (1 - Af)
+            fill = np.dstack([col * Af[..., None] + side * Ea[..., None], np.clip(Af + Ea, 0, 1)]).astype(np.float32)
+        else:
+            fill = np.dstack([col * A[..., None] + pal["glow"] * halo[..., None] * 0.9, A]).astype(np.float32)
         self.fill = fill
         # soft glow sprite at 1/GS res with generous padding
         pad = int((3.0 * (gw or px * 0.2)) + 40)
         big = cv2.copyMakeBorder(A, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
         sm = cv2.resize(big, (max(2, big.shape[1] // GS), max(2, big.shape[0] // GS)), interpolation=cv2.INTER_AREA)
         if gw: g = blur(sm, max(12, px * 0.10) / GS) * 0.80 + blur(sm, gw / GS) * 0.85
-        else: g = blur(sm, max(5, px * 0.11) / GS) * 1.7 + blur(sm, px * 0.32 / GS) * 1.3   # thin strokes need gain
+        else: g = (blur(sm, max(5, px * 0.11) / GS) * 1.7 + blur(sm, px * 0.32 / GS) * 1.3) * LOOK["thin_glow"]   # thin strokes need gain
         self.glow = (g[..., None] * pal["glow"]).astype(np.float32)
         self.gx = (self.x - pad) // GS; self.gy = (self.y - pad) // GS
         self.w, self.h = w, h
@@ -156,7 +188,7 @@ class Block:
                 cur.append(r); cw += w_
             if cur: lines.append(cur)
             align = "c"; x0 = OW / 2; sp = dict(sp, maxw=sp.get("fit") and 99999 or 960, lead=sp.get("vlead", 1.0)); self.sp = sp
-            if "fit" in sp: sp["fit"] = OW * 0.97
+            if "fit" in sp: sp["fit"] = OW * LOOK["vfit"]
         for ln in lines:   # wall-to-wall word: scaled to the requested width
             for i, (text, style, t, px) in enumerate(ln):
                 if style == "wall" and "fit" in sp:
@@ -355,8 +387,11 @@ class Edit:
         M = np.float32([[k, 0, -x0 * k], [0, k, -y0 * k]])
         Ms = M.copy(); Ms[:, :2] *= SW / src.shape[1]      # source may be sharper than the 1280-wide layout grid
         fr = cv2.warpAffine(src, Ms, (OW, OH), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT).astype(np.float32) / 255
+        if LOOK["matte_clear"]:
+            mat = mat.copy()
+            for (bx0, by0, bx1, by1) in LOOK["matte_clear"]: mat[by0:by1, bx0:bx1] = 0
         m = cv2.warpAffine(mat, M, (OW, OH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) / 255
-        m = np.clip((m - 0.08) / 0.84, 0, 1)
+        lo = LOOK["matte_lo"]; m = np.clip((m - lo) / (0.92 - lo), 0, 1)
         act = [b for b in self.blocks if b.t0 <= t < b.t1]
         cds = [c for c in self.cards if c["t0"] <= t < c["t1"]]
         dim = 0.0; foc = 0.0
@@ -373,7 +408,7 @@ class Edit:
         kb = max(0.0, foc - 0.45) * 1.1 * (1 - m3)        # background softens only behind picture cards
         fr = fr * (1 - kb) + bgb * kb
         fr *= self.vig
-        fr *= 1 - dim * (1 - 0.80 * m3)
+        fr *= 1 - dim * (1 - LOOK["person_dim"] * m3)
         if act:
             fill = None; glow = None
             for b in act:
@@ -389,12 +424,17 @@ class Edit:
                 fill = f if fill is None else _over(fill, f)
                 glow = g if glow is None else glow + g
             G = cv2.resize(glow, (OW, OH), interpolation=cv2.INTER_LINEAR)
-            fr += G * GLOW * (1 - 0.86 * m3)                       # wall bloom, a little spill on him
+            fr += G * GLOW * LOOK.get("glow", 1.0) * (1 - 0.86 * m3)                       # wall bloom, a little spill on him
             vis = 1 - m3                                     # text is BEHIND the person
+            if LOOK["shadow"]:                               # soft dark shadow so text reads on bright backgrounds
+                sa = cv2.resize(fill[..., 3], (OW // GS, OH // GS), interpolation=cv2.INTER_AREA)
+                sa = np.roll(np.roll(sa, 2, 0), 1, 1)        # small, tight drop shadow (down-right), not a haze
+                sh = cv2.resize(np.clip(blur(sa, 9 / GS) * 1.3, 0, 1), (OW, OH))[..., None] * (1 - fill[..., 3:4])
+                fr *= 1 - LOOK["shadow"] * sh * vis
             fr = fr * (1 - fill[..., 3:4] * vis) + fill[..., :3] * vis
             # accent rim light on the edge of the person facing the glow
             edge = np.clip(m - cv2.GaussianBlur(m, (0, 0), 7), 0, 1)[..., None]
-            fr += edge * cv2.resize(cv2.GaussianBlur(glow, (0, 0), 6), (OW, OH)) * 1.0
+            fr += edge * cv2.resize(cv2.GaussianBlur(glow, (0, 0), 6), (OW, OH)) * LOOK["rim"]
         if cds:
             lay = np.zeros((OH, OW, 4), np.float32)
             for c in cds:
@@ -414,6 +454,8 @@ def load_edit(name):
     from idris_edits import EDITS as E1
     from mw_edits import EDITS as E2
     EDITS = dict(E1, **E2)
+    LOOK.update(EDITS[base(name)].get("look", {}))
+    if "thin_font" in LOOK: FONT["thin"] = FD + LOOK["thin_font"]
     sp = verticalize(EDITS[base(name)]) if name.endswith("v") else EDITS[name]
     return Edit(name, sp), sp
 
@@ -424,11 +466,12 @@ def verticalize(sp):
     w = sp.get("vw", SH * OW / OH)            # 405 px wide window = full source height; smaller "vw" = zoomed in
     y0 = SH - w * OH / OW                     # zoomed windows sit on the bottom edge (he sits low in the frame)
     VW, VWp = (hx - w / 2, y0, w), (hx - w / 2 + 3, y0 + 4, w - 6)
-    wc = w / 1.07; VC, VCp = (hx - wc / 2, y0 + 14, wc), (hx - wc / 2 + 3, y0 + 18, wc - 6)
+    wc = w / LOOK["vpunch"]; yc = hy - (hy - y0) * wc / w if LOOK["vpunch"] > 1.08 else y0 + 14   # big punch-in keeps his head height
+    VC, VCp = (hx - wc / 2, yc, wc), (hx - wc / 2 + 3, yc + 4, wc - 6)
     shots = [(t, VW, VWp) if a[2] >= 1150 else (t, VC, VCp) for (t, a, b) in sp["shots"]]
     if "vfirst_hx" in sp:                      # he walks in at the start: pan the first shot with him
         t, a_, b_ = shots[0]; d = sp["vfirst_hx"] - hx; shots[0] = (t, (a_[0] + d, a_[1], a_[2]), b_)
-    zone = (90, (hy - y0) * OW / w + sp.get("vpad", 46))             # free band above the head (may tuck a little behind his hair)
+    zone = (LOOK["vtop"], (hy - y0) * OW / w + sp.get("vpad", 46))             # free band above the head (may tuck a little behind his hair)
     blocks = [dict(b, vert=zone, vwrap=b.get("vwrap", sp.get("vwrap", 900))) for b in sp["blocks"]]
     cards = []
     for c in sp["cards"]:

@@ -166,6 +166,22 @@ Wide 1920x1080 and vertical 1080x1920 of every video, source frame rate, H.264 C
   (`tools/denoise.py`, DeepFilterNet3), then rumble cut, less boxiness, more presence and air,
   de-esser, gentle compression. Music sits clearly under the voice.
 
+## Outdoor / bright footage (MW Trades clips), owner feedback
+
+The neon-on-a-dark-wall recipe does not work on bright sky and sand. For these clips
+(`LOOK` in `tools/mw_edits.py`):
+
+- **Every letter fully solid and crisp.** Nothing see-through, no haze, almost no glow.
+- **Slightly 3D letters**: a solid darker side going down-right and a light top-left edge, plus a
+  small tight drop shadow. White words are heavier (Inter Tight Light) with no glow.
+- **No arrow / chart line behind the words.**
+- **Keep text away from the frame edges and the top** (wall words about 83% of the width, not edge
+  to edge).
+- **Clean cut-out**: no brightness halo around the speaker, no car parts in the cut-out.
+- Show the speaker's brand name when he says it ("MW TRADES").
+- iPhone HDR footage: convert with tone mapping but *without* converting the colour primaries
+  (that made a hard red outline next to the tail lights); see the `mw-trades-*_edit.md` notes.
+
 ## Vertical (9:16) rules
 
 - Full-height crop centred on the speaker's head.
