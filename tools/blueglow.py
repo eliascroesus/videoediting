@@ -142,16 +142,20 @@ class Block:
         if vert:   # 9:16: centred, re-wrapped to the narrow frame, sitting right above his head
             SZ = {"thin": 62, "key": 176, "KEY": 128}
             flat = [(tx, st, t, SZ.get(st, px)) for ln in lines for (tx, st, t, px) in ln]
+            for i, (tx, st, t, px) in enumerate(flat):      # one very long keyword: shrink just that word
+                if st in ("key", "KEY"):
+                    w_ = text_mask(tx, st, px)[0].shape[1]
+                    if w_ > 940: flat[i] = (tx, st, t, px * 940 / w_)
             lines = []; cur = []; cw = 0
             for r in flat:
                 if r[1] != "thin" and not (sp.get("vinline") and r[1] == "KEY"):
                     if cur: lines.append(cur); cur = []; cw = 0
                     lines.append([r]); continue
                 w_ = text_mask(r[0], r[1], r[3])[0].shape[1] + 0.32 * r[3]
-                if cur and cw + w_ > 900: lines.append(cur); cur = []; cw = 0
+                if cur and cw + w_ > sp.get("vwrap", 900): lines.append(cur); cur = []; cw = 0
                 cur.append(r); cw += w_
             if cur: lines.append(cur)
-            align = "c"; x0 = OW / 2; sp = dict(sp, maxw=sp.get("fit") and 99999 or 960, lead=1.0); self.sp = sp
+            align = "c"; x0 = OW / 2; sp = dict(sp, maxw=sp.get("fit") and 99999 or 960, lead=sp.get("vlead", 1.0)); self.sp = sp
             if "fit" in sp: sp["fit"] = OW * 0.97
         for ln in lines:   # wall-to-wall word: scaled to the requested width
             for i, (text, style, t, px) in enumerate(ln):
@@ -417,12 +421,15 @@ def verticalize(sp):
     """Turn a 16:9 edit into its 9:16 version: full-height crop centred on him, text re-laid-out above his
     head, pictures shown large in the middle (b-roll style)."""
     hx, hy = sp["head"]                       # head centre x / head top y in the upright 1280x720 source
-    w = SH * OW / OH                          # 405 px wide window = full source height
-    VW, VWp = (hx - w / 2, 0, w), (hx - w / 2 + 3, 4, w - 6)
-    wc = w / 1.07; VC, VCp = (hx - wc / 2, 14, wc), (hx - wc / 2 + 3, 18, wc - 6)
+    w = sp.get("vw", SH * OW / OH)            # 405 px wide window = full source height; smaller "vw" = zoomed in
+    y0 = SH - w * OH / OW                     # zoomed windows sit on the bottom edge (he sits low in the frame)
+    VW, VWp = (hx - w / 2, y0, w), (hx - w / 2 + 3, y0 + 4, w - 6)
+    wc = w / 1.07; VC, VCp = (hx - wc / 2, y0 + 14, wc), (hx - wc / 2 + 3, y0 + 18, wc - 6)
     shots = [(t, VW, VWp) if a[2] >= 1150 else (t, VC, VCp) for (t, a, b) in sp["shots"]]
-    zone = (90, hy * OW / w + sp.get("vpad", 46))             # free band above the head (may tuck a little behind his hair)
-    blocks = [dict(b, vert=zone) for b in sp["blocks"]]
+    if "vfirst_hx" in sp:                      # he walks in at the start: pan the first shot with him
+        t, a_, b_ = shots[0]; d = sp["vfirst_hx"] - hx; shots[0] = (t, (a_[0] + d, a_[1], a_[2]), b_)
+    zone = (90, (hy - y0) * OW / w + sp.get("vpad", 46))             # free band above the head (may tuck a little behind his hair)
+    blocks = [dict(b, vert=zone, vwrap=b.get("vwrap", sp.get("vwrap", 900))) for b in sp["blocks"]]
     cards = []
     for c in sp["cards"]:
         n = len(c["items"]); items = []
