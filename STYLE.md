@@ -171,10 +171,9 @@ Wide 1920x1080 and vertical 1080x1920 of every video, source frame rate, H.264 C
 The neon-on-a-dark-wall recipe does not work on bright sky and sand. For these clips
 (`LOOK` in `tools/mw_edits.py`):
 
-- **Every letter fully solid and crisp.** Nothing see-through, no haze.
-- **Only a very subtle 3D edge** (a 2 to 3 px darker side, `depth=0.4`); a stronger 3D look was
-  rejected. Keep a soft glow around the coloured words (`glow=0.62`), a faint one on the white
-  words, and a small tight drop shadow. White words are heavier (Inter Tight Light).
+- **Same letters as the Idris edits**: flat lit colour with the soft glow, fully solid. A 3D /
+  extruded look, heavier white words and a drop shadow were all tried and **rejected**.
+- White words stay exactly as in the Idris edits, with only slightly less glow (`thin_glow=0.75`).
 - **No arrow / chart line behind the words.**
 - **Keep text away from the frame edges and the top** (wall words about 83% of the width, not edge
   to edge).

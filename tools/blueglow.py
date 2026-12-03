@@ -120,7 +120,7 @@ class Run:
             halo = blur(A, 3.2) * (1 - A) * 0.26
             gm = 1; gw = max(48, px * 0.42)
         Dp = LOOK["depth"]
-        if Dp:   # slight 3D: a solid darker side going down-right, a light top-left edge, fully opaque, crisp
+        if Dp and style not in ("thin", "med"):   # slight 3D (coloured words only; white words keep the neon look): a solid darker side going down-right, a light top-left edge, fully opaque, crisp
             big = style not in ("thin", "med")
             n = max(2, int(round(px * (0.030 if big else 0.022) * Dp))) if big else max(1, int(round(px * 0.03 * Dp)))
             E = np.zeros_like(A)
@@ -429,8 +429,8 @@ class Edit:
             vis = 1 - m3                                     # text is BEHIND the person
             if LOOK["shadow"]:                               # soft dark shadow so text reads on bright backgrounds
                 sa = cv2.resize(fill[..., 3], (OW // GS, OH // GS), interpolation=cv2.INTER_AREA)
-                sa = np.roll(np.roll(sa, 2, 0), 1, 1)        # small, tight drop shadow (down-right), not a haze
-                sh = cv2.resize(np.clip(blur(sa, 9 / GS) * 1.3, 0, 1), (OW, OH))[..., None] * (1 - fill[..., 3:4])
+                # even, soft darkening right around the letters (no offset, so it never reads as a 3D shadow)
+                sh = cv2.resize(np.clip(blur(sa, 22 / GS) * 1.6, 0, 1), (OW, OH))[..., None] * (1 - fill[..., 3:4])
                 fr *= 1 - LOOK["shadow"] * sh * vis
             fr = fr * (1 - fill[..., 3:4] * vis) + fill[..., :3] * vis
             # accent rim light on the edge of the person facing the glow
