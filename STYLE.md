@@ -168,16 +168,20 @@ Wide 1920x1080 and vertical 1080x1920 of every video, source frame rate, H.264 C
 
 ## Outdoor / bright footage (MW Trades clips), owner feedback
 
-The neon-on-a-dark-wall recipe does not work on bright sky and sand. For these clips
-(`LOOK` in `tools/mw_edits.py`):
+The owner wants these to look **1:1 like the Idris edits** (same letters, same glow, same feel).
+On bright sky and sand the glow does not show by itself, so (`LOOK` in `tools/mw_edits.py`):
 
 - **Same letters as the Idris edits**: flat lit colour with the soft glow, fully solid. A 3D /
   extruded look, heavier white words and a drop shadow were all tried and **rejected**.
-- White words stay exactly as in the Idris edits, with only slightly less glow (`thin_glow=0.75`).
+- White words exactly as in the Idris edits, with only slightly less glow (`thin_glow=0.85`).
+- **The background dims more while words are up** (`DIM = 0.44`, speaker stays bright), so the
+  glow reads like it does in Idris's dark room. Between words the footage is untouched.
+- **Big wall words and sentences**, like the Idris ones, with a small margin to the frame edges.
+- **Smooth transitions**: the camera glides into the next framing (`trans=0.42` s) instead of a
+  hard cut. Only the point where two clips are joined stays a cut (`hard_cuts`).
+- Frame him a bit closer when he sits far from the camera, so he fills the frame like Idris does.
 - **No arrow / chart line behind the words.**
-- **Keep text away from the frame edges and the top** (wall words about 83% of the width, not edge
-  to edge).
-- **Clean cut-out**: no brightness halo around the speaker, no car parts in the cut-out.
+- **Clean cut-out**: no car parts in the cut-out (`matte_clear`, `matte_lo`).
 - Show the speaker's brand name when he says it ("MW TRADES").
 - iPhone HDR footage: convert with tone mapping but *without* converting the colour primaries
   (that made a hard red outline next to the tail lights); see the `mw-trades-*_edit.md` notes.

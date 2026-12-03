@@ -5,9 +5,9 @@
 - `mw-trades-1-story_edit_9x16.mp4`: vertical 9:16 (1080x1920) for Reels / TikTok / Shorts
 
 ## How it was made
-- Same pacing as the Idris edits, with the outdoor look from `STYLE.md`: solid, crisp, slightly 3D
-  words behind the speaker, word by word on his voice; natural colours, fairly raw; crisp cleaned
-  voice; music ducked; -14 LUFS.
+- Same look as the Idris edits (same letters and glow, words behind the speaker, word by word on
+  his voice), with smooth zooms between framings; the background dims while words are up so the
+  glow shows in daylight; natural colours, fairly raw; crisp cleaned voice; music ducked; -14 LUFS.
 - Source: `IMG_0035.MOV` + `IMG_0036.MOV` (iPhone, 1080p HDR), uploaded in the chat, kept in `raw-videos/vsl2/` (not in git).
 - The HDR footage is first converted to normal colours and cut into `work/mw1_src.mov`:
   IMG_0035 from 5.75 s for 22.30 s, then IMG_0036 from 0.30 s for 34.05 s, joined; video filter `zscale=t=linear:npl=100,format=gbrpf32le,tonemap=tonemap=hable,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=saturation=1.12`.

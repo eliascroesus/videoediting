@@ -114,7 +114,7 @@ def render(name, sp, out_wav):
     for c in sp.get("cards", []):
         for it in c["items"]: put(mix, W1, it["t"] - T0 - 0.26, -27)
     for tt in sp.get("risers", []): put(mix, RI, tt - T0 - 2.4, -30)
-    for sh in sp["shots"][1:]: put(mix, W1, sh[0] - T0 - 0.30, -38)
+    for sh in sp["shots"][1:]: put(mix, W1, sh[0] - T0 - 0.30, sp.get("cut_whoosh_db", -38))
     mix = np.tanh(mix * 1.0)
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
                           "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", str(SR), "-c:a", "pcm_s24le", out_wav], stdin=subprocess.PIPE)

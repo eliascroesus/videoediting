@@ -30,6 +30,8 @@ LOOK = dict(thin_glow=1.0,      # strength of the soft glow around the thin whit
             rim=1.0,            # coloured rim light on the speaker's edge
             matte_lo=0.08,      # cut-out threshold (higher = ignore faint, uncertain areas)
             matte_clear=[],     # boxes (x0, y0, x1, y1) in the 1280x720 grid where the cut-out is ignored
+            trans=0.0,          # seconds: smooth zoom into the next framing instead of a hard cut (0 = hard cuts)
+            hard_cuts=[],       # shot times that stay hard cuts even with trans (e.g. where two clips are joined)
             vtop=90,            # vertical version: top margin of the text zone
             vfit=0.97,          # vertical version: width of wall words as a share of the frame
             vpunch=1.07)        # vertical version: zoom difference between the two framings
@@ -379,7 +381,11 @@ class Edit:
         t0 = self.shots[i][0]; t1 = self.shots[i + 1][0] if i + 1 < len(self.shots) else self.T1
         a, b = np.float32(self.shots[i][1]), np.float32(self.shots[i][2])
         u = (t - t0) / max(t1 - t0, 1e-3)
-        x0, y0, w = a + (b - a) * (0.15 * u + 0.85 * e_io(u) if (t1 - t0) < 2.5 else u)
+        c = a + (b - a) * (0.15 * u + 0.85 * e_io(u) if (t1 - t0) < 2.5 else u)
+        TR = LOOK["trans"]
+        if TR and i + 1 < len(self.shots) and t > t1 - TR and not any(abs(t1 - h) < 0.02 for h in LOOK["hard_cuts"]):
+            c = c + (np.float32(self.shots[i + 1][1]) - c) * e_io((t - (t1 - TR)) / TR)     # glide into the next framing
+        x0, y0, w = c
         return float(x0), float(y0), float(w), i
 
     def render(self, t, src, mat):
@@ -409,7 +415,7 @@ class Edit:
         kb = max(0.0, foc - 0.45) * 1.1 * (1 - m3)        # background softens only behind picture cards
         fr = fr * (1 - kb) + bgb * kb
         fr *= self.vig
-        fr *= 1 - dim * (1 - LOOK["person_dim"] * m3)
+        fr *= 1 - dim * (1 - LOOK["person_dim"] * (cv2.GaussianBlur(m, (0, 0), 5)[..., None] if LOOK["trans"] else m3))
         if act:
             fill = None; glow = None
             for b in act:
