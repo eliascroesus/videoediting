@@ -349,7 +349,8 @@ class Edit:
         self.build()
         x0, y0, w, shot = self.cam(t); k = OW / w
         M = np.float32([[k, 0, -x0 * k], [0, k, -y0 * k]])
-        fr = cv2.warpAffine(src, M, (OW, OH), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT).astype(np.float32) / 255
+        Ms = M.copy(); Ms[:, :2] *= SW / src.shape[1]      # source may be sharper than the 1280-wide layout grid
+        fr = cv2.warpAffine(src, Ms, (OW, OH), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT).astype(np.float32) / 255
         m = cv2.warpAffine(mat, M, (OW, OH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) / 255
         m = np.clip((m - 0.08) / 0.84, 0, 1)
         act = [b for b in self.blocks if b.t0 <= t < b.t1]
@@ -406,7 +407,9 @@ def base(name): return name[:-1] if name.endswith("v") else name
 
 def load_edit(name):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from idris_edits import EDITS
+    from idris_edits import EDITS as E1
+    from mw_edits import EDITS as E2
+    EDITS = dict(E1, **E2)
     sp = verticalize(EDITS[base(name)]) if name.endswith("v") else EDITS[name]
     return Edit(name, sp), sp
 
@@ -440,7 +443,7 @@ class Reader:
 
 def prep(name, sp):
     out = f"work/{base(name)}_g.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", sp["src"], "-vf", "transpose=2," + sp.get("grade", GRADE),
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", sp["src"], "-vf", sp.get("pre", "transpose=2") + "," + sp.get("grade", GRADE),
                     "-an", "-c:v", "libx264", "-crf", "6", "-preset", "fast", "-g", "15", "-pix_fmt", "yuv420p", out], check=True)
 
 def frames(name, outdir, ts):

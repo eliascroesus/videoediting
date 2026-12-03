@@ -1,13 +1,14 @@
 """Person cut-out (matte) for every frame of a clip, using MODNet (Apache-2.0, onnx).
-usage: python tools/matte.py SRC.mp4 OUT_matte.mp4     (SRC is the sideways phone clip)
+usage: python tools/matte.py SRC.mp4 OUT_matte.mp4 [PRE_FILTER]   (default: SRC is the sideways phone clip)
 Model: https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx -> work/models/modnet.onnx
 """
 import sys, subprocess, numpy as np, cv2, onnxruntime as ort
 src, out = sys.argv[1], sys.argv[2]
+pre = sys.argv[3] if len(sys.argv) > 3 else "transpose=2"      # filter that makes the clip upright 1280x720
 W, H = 1280, 720
 so = ort.SessionOptions(); so.intra_op_num_threads = 3
 sess = ort.InferenceSession("work/models/modnet.onnx", so, providers=["CPUExecutionProvider"])
-dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", src, "-vf", "transpose=2", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
+dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", src, "-vf", pre, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{H}", "-r", "30", "-i", "-",
                         "-c:v", "libx264", "-crf", "8", "-preset", "veryfast", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
 prev = None; n = 0
