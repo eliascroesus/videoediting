@@ -125,14 +125,15 @@ class Run:
             n = max(2, int(round(px * (0.030 if big else 0.022) * Dp))) if big else max(1, int(round(px * 0.03 * Dp)))
             E = np.zeros_like(A)
             for i in range(1, n + 1): E[i:, i:] = np.maximum(E[i:, i:], A[:-i, :-i])
-            side = (pal["deep"] * 0.42) if big else np.float32([0.16, 0.13, 0.12])
+            side = (pal["deep"] * (0.42 + 0.25 * (1 - Dp))) if big else np.float32([0.16, 0.13, 0.12])
             if big:
                 tl = np.clip(A - np.roll(np.roll(A, 2, 0), 2, 1), 0, 1)[..., None]      # edge facing the light
                 br = np.clip(A - np.roll(np.roll(A, -2, 0), -2, 1), 0, 1)[..., None]    # edge facing away
-                col = col * (1 - 0.55 * tl) + pal["hl"] * 0.55 * tl
-                col = col * (1 - 0.22 * br)
+                col = col * (1 - 0.55 * Dp * tl) + pal["hl"] * 0.55 * Dp * tl
+                col = col * (1 - 0.22 * Dp * br)
             Af = np.clip(A * 1.15, 0, 1); Ea = np.clip(E * 1.15, 0, 1) * (1 - Af)
-            fill = np.dstack([col * Af[..., None] + side * Ea[..., None], np.clip(Af + Ea, 0, 1)]).astype(np.float32)
+            fill = np.dstack([col * Af[..., None] + side * Ea[..., None] + pal["glow"] * (halo * (1 - np.clip(Af + Ea, 0, 1)))[..., None] * 0.9,
+                              np.clip(Af + Ea, 0, 1)]).astype(np.float32)
         else:
             fill = np.dstack([col * A[..., None] + pal["glow"] * halo[..., None] * 0.9, A]).astype(np.float32)
         self.fill = fill

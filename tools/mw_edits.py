@@ -11,7 +11,7 @@ EDITS = {}
 # Look for these outdoor clips (owner feedback): every letter fully solid and crisp (no haze, nothing
 # see-through), slightly 3D, white words heavier with no glow, no arrow line behind the words,
 # clean cut-out (no halo, no car parts), text kept away from the frame edges.
-LOOK = dict(thin_font="300.ttf", thin_glow=0.0, depth=1.0, shadow=0.38, lit=0.3, glow=0.22, person_dim=0.0, rim=0.0, matte_lo=0.45,
+LOOK = dict(thin_font="300.ttf", thin_glow=0.18, depth=0.4, shadow=0.30, lit=0.3, glow=0.62, person_dim=0.0, rim=0.0, matte_lo=0.45,
             vtop=230, vfit=0.84, vpunch=1.18)
 
 def stack(t0, t1, lines, color="blue", pos=(1070, 380), maxw=700):
