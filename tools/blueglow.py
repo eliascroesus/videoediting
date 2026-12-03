@@ -14,7 +14,8 @@ import os, sys, math, subprocess, functools
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 
-OW, OH, FPS = 1920, 1080, 30
+VERT = len(sys.argv) > 1 and sys.argv[1].endswith("v") and sys.argv[1][:-1].endswith(tuple("0123456789"))
+OW, OH, FPS = (1080, 1920, 30) if VERT else (1920, 1080, 30)   # an edit name ending in 'v' (v3v) = 9:16 version
 SW, SH = 1280, 720
 FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "fonts", "InterTight-")
 # Inter Tight (OFL) = closest free match to the Helvetica Neue look of the references
@@ -33,7 +34,7 @@ PAL = {
     "white": dict(core=hexc("#FFFFFF"), hl=hexc("#FFFFFF"), deep=hexc("#F0F3F8"), glow=hexc("#DCE6FF")),
 }
 
-GRADE = ("hqdn3d=2.5:2:6:5,"
+GRADE = ("hqdn3d=1.2:1:3:2.5,"
          "colortemperature=temperature=4700:mix=0.55,"
          "eq=gamma=1.08:contrast=1.06:saturation=0.96,"
          "curves=master='0/0.01 0.22/0.19 0.5/0.52 0.76/0.81 1/0.985'")
@@ -95,7 +96,7 @@ class Run:
             vv = yy / h
             spot = np.exp(-((u - 0.50) / 0.30) ** 2) * (0.85 + 0.15 * np.cos((vv - 0.45) * 2.2))
             diag = np.exp(-(((u - 0.50) * 1.6 + (vv - 0.5) * 0.5) / 0.55) ** 2)
-            k = np.clip(0.08 + 0.52 * spot * (0.55 + 0.45 * diag), 0, 0.8)[..., None]
+            k = np.clip(0.06 + 0.40 * spot * (0.55 + 0.45 * diag), 0, 0.8)[..., None]
             ends = np.clip(np.abs(u - 0.5) * 2 - 0.55, 0, 1)[..., None]
             col = pal["core"] * (1 - 0.5 * ends) + pal["deep"] * 0.5 * ends
             col = col * (1 - k) + pal["hl"] * k
@@ -139,6 +140,21 @@ class Block:
         self.dim = sp.get("dim", 0.25); self.runs = []
         x0, y = sp["pos"]; align = sp.get("align", "l")
         lines = [list(l) for l in sp["lines"]]
+        vert = sp.get("vert")
+        if vert:   # 9:16: centred, re-wrapped to the narrow frame, sitting right above his head
+            SZ = {"thin": 62, "key": 176, "KEY": 128}
+            flat = [(tx, st, t, SZ.get(st, px)) for ln in lines for (tx, st, t, px) in ln]
+            lines = []; cur = []; cw = 0
+            for r in flat:
+                if r[1] != "thin":
+                    if cur: lines.append(cur); cur = []; cw = 0
+                    lines.append([r]); continue
+                w_ = text_mask(r[0], r[1], r[3])[0].shape[1] + 0.32 * r[3]
+                if cur and cw + w_ > 900: lines.append(cur); cur = []; cw = 0
+                cur.append(r); cw += w_
+            if cur: lines.append(cur)
+            align = "c"; x0 = OW / 2; sp = dict(sp, maxw=sp.get("fit") and 99999 or 960, lead=1.0); self.sp = sp
+            if "fit" in sp: sp["fit"] = OW * 0.97
         for ln in lines:   # wall-to-wall word: scaled to the requested width
             for i, (text, style, t, px) in enumerate(ln):
                 if style == "wall" and "fit" in sp:
@@ -152,6 +168,17 @@ class Block:
             if widest > sp["maxw"]:
                 k = sp["maxw"] / widest
                 lines = [[(tx, st, t, px * k) for (tx, st, t, px) in ln] for ln in lines]
+        def gapf(a, b): return (0.11 * min(a, b) + 0.035 * max(a, b)) * sp.get("lead", 1.0) + (0.34 * a if vert and max(a, b) < 90 else 0)
+        if vert:   # fit the height of the free zone above the head, then bottom-align to it
+            def height(ls):
+                mx = [max(r[3] for r in ln) for ln in ls]
+                return sum(0.73 * m for m in mx) + sum(gapf(mx[i], mx[i + 1]) for i in range(len(mx) - 1))
+            top, bottom = vert
+            if "fit" not in sp and height(lines) > bottom - top:
+                k = (bottom - top) / height(lines)
+                lines = [[(tx, st, t, px * k) for (tx, st, t, px) in ln] for ln in lines]
+            y = bottom - height(lines)
+            if "fit" in sp: y = bottom - height(lines) * 0.62
         # measure
         meas = []
         for ln in lines:
@@ -167,7 +194,7 @@ class Block:
         for ln, (ws, gap, mx, lw) in zip(lines, meas):
             cap = 0.73 * mx
             # tight packing: baseline advances by the cap height of this line plus a small gap
-            y += cap + (0 if prev_px is None else (0.11 * min(prev_px, mx) + 0.035 * max(prev_px, mx)) * lead)
+            y += cap + (0 if prev_px is None else gapf(prev_px, mx))
             prev_px = mx
             x = x0 - lw / 2 if align == "c" else x0
             for i, (text, style, t, px) in enumerate(ln):
@@ -185,6 +212,11 @@ class Block:
         if static and self.cache is not None: return self.cache
         fill = np.zeros((OH, OW, 4), np.float32); glow = np.zeros((OH // GS, OW // GS, 3), np.float32)
         out = 1.0 if self.sp.get("cut_out") else clamp((self.t1 - t) / 0.2)
+        if self.chart is not None:   # thin line graphic BEHIND the word (letters stay solid)
+            p = e_io((t - self.last_t - 0.10) / 0.8)
+            if p > 0:
+                cf, cg = self.chart(p)
+                paste_over(fill, cf, 0, 0, out); glow += cg * out
         for r in self.runs:
             u = (t - r.t) / 0.30
             if u <= 0: continue
@@ -203,11 +235,6 @@ class Block:
                 x += (r.w - w2) // 2; y += (r.h - h2) // 2
             paste_over(fill, spr, x, y, a)
             paste_add(glow, r.glow, r.gx, r.gy, g * out)
-        if self.chart is not None:   # thin line graphic drawn across the word
-            p = e_io((t - self.last_t - 0.10) / 0.8)
-            if p > 0:
-                cf, cg = self.chart(p)
-                paste_over(fill, cf, 0, 0, out); glow += cg * out
         if static: self.cache = (fill, glow)
         return fill, glow
 
@@ -253,10 +280,11 @@ def make_chart(kind, bbox, color):
 # ----------------------------------------------------------------------------- picture cards
 class Card:
     """A floating picture: rounded corners, hairline edge, soft shadow, faint accent glow."""
-    def __init__(self, path, cx, cy, h, rot=0.0, t=0.0, crop=None, accent="blue"):
+    def __init__(self, path, cx, cy, h, rot=0.0, t=0.0, crop=None, accent="blue", maxw=None):
         im = cv2.imread(path, cv2.IMREAD_COLOR)
         if crop: x0, y0, x1, y1 = crop; H, W = im.shape[:2]; im = im[int(y0 * H):int(y1 * H), int(x0 * W):int(x1 * W)]
         w = int(round(h * im.shape[1] / im.shape[0])); h = int(h)
+        if maxw and w > maxw: h = int(h * maxw / w); w = int(maxw)
         im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA if im.shape[0] > h else cv2.INTER_LANCZOS4).astype(np.float32) / 255
         r = int(h * 0.045); ss = 4
         m = Image.new("L", (w * ss, h * ss), 0)
@@ -339,14 +367,14 @@ class Edit:
         num = cv2.GaussianBlur(small * (1 - sm_m), (0, 0), 2.4 + 2.2 * foc); den = cv2.GaussianBlur(1 - sm_m, (0, 0), 2.4 + 2.2 * foc)
         den = den[..., None] if den.ndim == 2 else den
         bgb = cv2.resize(num / np.maximum(den, 0.06), (OW, OH), interpolation=cv2.INTER_LINEAR)
-        kb = (0.34 + 0.56 * foc) * (1 - m3)
+        kb = (0.22 + 0.60 * foc) * (1 - m3)
         fr = fr * (1 - kb) + bgb * kb
         # selective grade: cool, desaturated, darker room; warm, brighter, punchier speaker
         lum = (fr[..., 0:1] * 0.114 + fr[..., 1:2] * 0.587 + fr[..., 2:3] * 0.299)
         bg = (lum + (fr - lum) * 0.50) * BG_TINT
         bg = bg * (0.86 + 0.14 * lum)                      # deepen the shadows of the room
-        fg = lum + (fr - lum) * 0.94
-        fg = np.clip(fg * 1.07, 0, 1); fg = fg + 0.10 * fg * (1 - fg) * (2 * fg - 0.5)   # lift + gentle S-curve
+        fg = lum + (fr - lum) * 0.97
+        fg = np.clip(fg * 1.04, 0, 1); fg = fg + 0.05 * fg * (1 - fg) * (2 * fg - 0.5)   # lift + gentle S-curve
         fr = bg * (1 - m3) + fg * m3
         fr *= self.vig
         fr *= 1 - dim * (1 - 0.80 * m3)
@@ -383,10 +411,32 @@ def _over(a, b):
     out = a * (1 - b[..., 3:4]); out += b; return out
 
 # ----------------------------------------------------------------------------- io
+def base(name): return name[:-1] if name.endswith("v") else name
+
 def load_edit(name):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from idris_edits import EDITS
-    return Edit(name, EDITS[name]), EDITS[name]
+    sp = verticalize(EDITS[base(name)]) if name.endswith("v") else EDITS[name]
+    return Edit(name, sp), sp
+
+def verticalize(sp):
+    """Turn a 16:9 edit into its 9:16 version: full-height crop centred on him, text re-laid-out above his
+    head, pictures shown large in the middle (b-roll style)."""
+    hx, hy = sp["head"]                       # head centre x / head top y in the upright 1280x720 source
+    w = SH * OW / OH                          # 405 px wide window = full source height
+    VW, VWp = (hx - w / 2, 0, w), (hx - w / 2 + 3, 4, w - 6)
+    wc = w / 1.07; VC, VCp = (hx - wc / 2, 14, wc), (hx - wc / 2 + 3, 18, wc - 6)
+    shots = [(t, VW, VWp) if a[2] >= 1150 else (t, VC, VCp) for (t, a, b) in sp["shots"]]
+    zone = (90, hy * OW / w + 46)             # free band above the head (may tuck a little behind his hair)
+    blocks = [dict(b, vert=zone) for b in sp["blocks"]]
+    cards = []
+    for c in sp["cards"]:
+        n = len(c["items"]); items = []
+        for i, it in enumerate(c["items"]):
+            if n == 1: items.append(dict(it, cx=OW / 2, cy=850, h=1180, maxw=940))
+            else: items.append(dict(it, cx=[300, 560, 790][i], cy=[700, 900, 1090][i], h=780, maxw=520, rot=[-6, 2.5, 7][i]))
+        cards.append(dict(c, items=items, dim=0.62))
+    return dict(sp, shots=shots, blocks=blocks, cards=cards, out=sp["out"].replace("_edit.mp4", "_edit_9x16.mp4"))
 
 class Reader:
     def __init__(self, path, f0):
@@ -398,7 +448,7 @@ class Reader:
         return self.last
 
 def prep(name, sp):
-    out = f"work/{name}_g.mp4"
+    out = f"work/{base(name)}_g.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", sp["src"], "-vf", "transpose=2," + sp.get("grade", GRADE),
                     "-an", "-c:v", "libx264", "-crf", "6", "-preset", "fast", "-g", "15", "-pix_fmt", "yuv420p", out], check=True)
 
@@ -406,18 +456,18 @@ def frames(name, outdir, ts):
     ed, sp = load_edit(name); os.makedirs(outdir, exist_ok=True)
     for t in ts:
         f = int(round(t * FPS))
-        src = Reader(f"work/{name}_g.mp4", f).read(); mat = Reader(f"work/{name}_matte.mp4", f).read()[..., 0]
+        src = Reader(f"work/{base(name)}_g.mp4", f).read(); mat = Reader(f"work/{base(name)}_matte.mp4", f).read()[..., 0]
         cv2.imwrite(f"{outdir}/{name}_{t:07.2f}.jpg", ed.render(t, src, mat), [cv2.IMWRITE_JPEG_QUALITY, 92])
 
 ENC = ["-c:v", "libx264", "-crf", "8", "-preset", "veryfast", "-pix_fmt", "yuv420p"]          # chunk intermediates
-FINAL = ["-vf", "unsharp=5:5:0.7:5:5:0.0,noise=alls=3:allf=t", "-c:v", "libx264", "-crf", "17", "-preset", "slow",
+FINAL = ["-vf", "unsharp=5:5:0.3:5:5:0.0,noise=alls=4:allf=t", "-c:v", "libx264", "-crf", "17", "-preset", "slow",
          "-maxrate", "20M", "-bufsize", "40M", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
          "-color_trc", "bt709"]
 
 def video(name, T0, T1, out):
     ed, sp = load_edit(name)
     f0, f1 = int(round(T0 * FPS)), int(round(T1 * FPS))
-    src = Reader(f"work/{name}_g.mp4", f0); mat = Reader(f"work/{name}_matte.mp4", f0)
+    src = Reader(f"work/{base(name)}_g.mp4", f0); mat = Reader(f"work/{base(name)}_matte.mp4", f0)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS),
                             "-i", "-"] + ENC + [out], stdin=subprocess.PIPE)
     for f in range(f0, f1):
@@ -426,7 +476,7 @@ def video(name, T0, T1, out):
 
 def run_all(name, procs=int(os.environ.get("BG_PROCS", "3"))):
     ed, sp = load_edit(name)
-    if not os.path.exists(f"work/{name}_g.mp4"): prep(name, sp)
+    if not os.path.exists(f"work/{base(name)}_g.mp4"): prep(name, sp)
     f0, f1 = int(round(ed.T0 * FPS)), int(round(ed.T1 * FPS)); n = max(procs, int(math.ceil((f1 - f0) / 300)))
     cuts = [f0 + (f1 - f0) * i // n for i in range(n + 1)]
     parts = [f"work/{name}_part{i:02d}.mp4" for i in range(n)]; live = []

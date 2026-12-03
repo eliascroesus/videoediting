@@ -23,9 +23,9 @@ EDITS = {}
 # =========================================================================================== v3 (long story)
 C, Cp, C2, C2p = (0, 70, 1010), (0, 76, 986), (0, 92, 950), (0, 96, 930)
 EDITS["v3"] = dict(
-    src=V + "v3.mp4", out="edited-videos/idris-vsl-3-story-long_edit.mp4", trim=(8.85, 83.95),
+    src=V + "v3.mp4", out="edited-videos/idris-vsl-3-story-long_edit.mp4", trim=(8.45, 83.95), head=(650, 172),
     music=MUSIC, music_at=0.0, risers=[43.55, 57.66],
-    shots=[(8.85, C, Cp), (12.70, W, Wp), (15.75, C, Cp), (20.30, W, Wp), (22.15, C, Cp), (26.85, W, Wp),
+    shots=[(8.45, C, Cp), (12.70, W, Wp), (15.75, C, Cp), (20.30, W, Wp), (22.15, C, Cp), (26.85, W, Wp),
            (30.40, Cp, C), (34.88, W, (60, 25, 1160)), (41.90, W, Wp), (45.05, C, (0, 80, 970)),
            (54.20, W, (96, 42, 1090)), (57.62, W, Wp), (59.55, C, (0, 80, 970)), (70.35, W, Wp),
            (75.70, C, (0, 78, 978)), (82.25, C2, C2p)],
@@ -71,9 +71,9 @@ EDITS["v3"] = dict(
 # =========================================================================================== v2 (short story)
 C, Cp, C2, C2p = (20, 34, 960), (24, 40, 938), (30, 44, 900), (32, 48, 884)
 EDITS["v2"] = dict(
-    src=V + "v2.mp4", out="edited-videos/idris-vsl-2-story-short_edit.mp4", trim=(6.75, 51.65),
+    src=V + "v2.mp4", out="edited-videos/idris-vsl-2-story-short_edit.mp4", trim=(6.35, 51.65), head=(660, 150),
     music=MUSIC, music_at=0.0, risers=[27.66, 33.86],
-    shots=[(6.75, W, Wp), (12.15, C, Cp), (16.22, W, Wp), (19.02, C, Cp), (21.56, W, (60, 28, 1160)),
+    shots=[(6.35, W, Wp), (12.15, C, Cp), (16.22, W, Wp), (19.02, C, Cp), (21.56, W, (60, 28, 1160)),
            (27.36, W, Wp), (30.26, C, Cp), (33.82, W, Wp), (35.56, C, Cp), (39.52, W, Wp), (40.78, C, Cp),
            (43.14, W, Wp), (47.16, C, Cp), (50.04, C2, C2p)],
     blocks=[
@@ -108,9 +108,9 @@ EDITS["v2"] = dict(
 
 # =========================================================================================== v1 (no course)
 EDITS["v1"] = dict(
-    src=V + "v1.mp4", out="edited-videos/idris-vsl-1-ingen-kurs_edit.mp4", trim=(3.25, 23.25),
+    src=V + "v1.mp4", out="edited-videos/idris-vsl-1-ingen-kurs_edit.mp4", trim=(2.85, 23.25), head=(660, 150),
     music=MUSIC, music_at=0.0, risers=[20.56],
-    shots=[(3.25, W, Wp), (7.30, C, Cp), (11.10, W, (50, 24, 1180)), (14.24, C, Cp), (16.40, W, Wp),
+    shots=[(2.85, W, Wp), (7.30, C, Cp), (11.10, W, (50, 24, 1180)), (14.24, C, Cp), (16.40, W, Wp),
            (18.16, C, Cp), (20.26, W, Wp)],
     blocks=[
         dict(t0=3.50, t1=7.30, pos=(960, 34), align="c", maxw=1780, lead=2.6, color="blue", cut_out=True, lines=[
@@ -130,9 +130,9 @@ EDITS["v1"] = dict(
 
 # =========================================================================================== v4 (CTA)
 EDITS["v4"] = dict(
-    src=V + "v4.mp4", out="edited-videos/idris-vsl-4-cta_edit.mp4", trim=(2.75, 12.05),
+    src=V + "v4.mp4", out="edited-videos/idris-vsl-4-cta_edit.mp4", trim=(2.35, 12.05), head=(660, 150),
     music=MUSIC, music_at=0.0, risers=[7.84],
-    shots=[(2.75, C, Cp), (7.36, W, Wp), (10.46, C2, C2p)],
+    shots=[(2.35, C, Cp), (7.36, W, Wp), (10.46, C2, C2p)],
     blocks=[
         dict(t0=5.00, t1=7.36, pos=(110, 330), color="red", maxw=950, cut_out=True, lines=[
             thin("5.08 för|5.52 att|5.60 sälja|5.86 dig"), [("någon kurs", "key", 6.08, 300)]]),

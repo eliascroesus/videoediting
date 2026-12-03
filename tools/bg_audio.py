@@ -84,7 +84,7 @@ def render(name, sp, out_wav):
     swell = np.ones(n)
     for (a, b, g) in sp.get("swells", []):                 # (t_from, t_to, extra dB) in raw-clip time
         swell *= 1 + (db(g) - 1) * np.clip((t - (a - T0)) / 0.8, 0, 1) * np.clip(((b - T0) - t) / 0.8, 0, 1)
-    fade = np.clip(t / sp.get("music_in", 1.0), 0, 1) ** 1.5 * np.clip((D - t) / sp.get("music_out", 1.4), 0, 1) ** 1.5
+    fade = np.clip(t / sp.get("music_in", 0.12), 0, 1) * np.clip((D - t) / sp.get("music_out", 1.4), 0, 1) ** 1.5
     mix = m * (duck * swell * fade)[:, None] * db(sp.get("music_db", 0.0))
     mix += np.stack([v, v], 1)
     # sound design from the edit decisions
