@@ -65,21 +65,35 @@ def put(mix, x, t, gain_db):
     j = min(len(mix), i + len(x))
     if j > i: mix[i:j] += x[: j - i] * db(gain_db)
 
-VOICE_AF = ("highpass=f=85,afftdn=nr=11:nf=-42:tn=1,equalizer=f=240:t=q:w=1.0:g=-2.5,equalizer=f=3400:t=q:w=1.1:g=2.5,"
-            "equalizer=f=9000:t=h:w=4000:g=2,acompressor=threshold=-22dB:ratio=3.2:attack=6:release=140:makeup=5,"
-            "alimiter=limit=0.85")
+# voice chain after the neural denoiser: remove rumble and room "boxiness", add presence and air,
+# tame sharp S sounds, even out the level
+VOICE_AF = ("highpass=f=80:p=2,equalizer=f=290:t=q:w=1.0:g=-3.2,equalizer=f=520:t=q:w=1.4:g=-1.2,"
+            "equalizer=f=4300:t=q:w=0.9:g=3.2,highshelf=f=9000:g=4.5,deesser=i=0.35:m=0.5:f=0.5,"
+            "acompressor=threshold=-24dB:ratio=3:attack=8:release=160:makeup=5:knee=6,"
+            "acompressor=threshold=-12dB:ratio=6:attack=1:release=60,alimiter=limit=0.89")
+
+def fx(x, af):
+    p = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", af,
+                        "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], input=x.astype(np.float32).tobytes(), capture_output=True)
+    return np.frombuffer(p.stdout, np.float32).copy()
+
+def voice(src, T0, D):
+    from denoise import denoise
+    full = load(src, 0, None, None, ch=1)[:, 0]            # denoise the whole take so the model has settled by T0
+    y = fx(denoise(full, keep=0.10), VOICE_AF)
+    return y[int(T0 * SR):int((T0 + D) * SR)]
 
 def render(name, sp, out_wav):
     T0, T1 = sp["trim"]; D = T1 - T0; n = int(D * SR)
-    v = load(sp["src"], T0, D, VOICE_AF, ch=1)[:, 0]; v = np.pad(v, (0, max(0, n - len(v))))[:n]
+    v = voice(sp["src"], T0, D); v = np.pad(v, (0, max(0, n - len(v))))[:n]
     v *= db(-18) / (np.sqrt(np.mean(v[np.abs(v) > 1e-3] ** 2)) + 1e-9)
     v *= np.clip(np.arange(n) / (0.05 * SR), 0, 1) * np.clip((n - np.arange(n)) / (0.25 * SR), 0, 1)
     # music bed, ducked by the voice
     m = load(sp["music"], sp.get("music_at", 0.0), D + 0.5, ch=2); m = np.pad(m, ((0, max(0, n - len(m))), (0, 0)))[:n]
-    m *= db(-20) / (np.sqrt(np.mean(m ** 2)) + 1e-9)
+    m *= db(-21.5) / (np.sqrt(np.mean(m ** 2)) + 1e-9)
     e = np.abs(v); win = int(0.05 * SR); e = np.sqrt(np.convolve(e ** 2, np.ones(win) / win, "same"))
     e = sosfiltfilt(butter(1, 2.5, "lowpass", fs=SR, output="sos"), e); e = np.clip(e / db(-24), 0, 1)
-    duck = 1 - 0.58 * e                                    # speaking: about -7.5 dB, gaps: full bed
+    duck = 1 - 0.62 * e                                    # speaking: about -7.5 dB, gaps: full bed
     t = np.arange(n) / SR
     swell = np.ones(n)
     for (a, b, g) in sp.get("swells", []):                 # (t_from, t_to, extra dB) in raw-clip time

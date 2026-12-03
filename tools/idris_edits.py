@@ -55,7 +55,7 @@ EDITS["v3"] = dict(
         dict(t0=61.45, t1=64.66, pos=(110, 300), color="blue", maxw=950, chart="up", lines=[
             thin("61.52 jag|61.68 får|61.86 en"), thin("62.46 livsförändrande"),
             [("avkastning", "key", 63.42, 300)]]),
-        dict(t0=72.30, t1=75.70, pos=(960, 40), align="c", maxw=1780, lead=2.6, color="blue", cut_out=True, lines=[
+        dict(t0=72.30, t1=75.70, pos=(960, 40), align="c", maxw=1780, lead=2.6, color="blue", cut_out=True, vinline=True, lines=[
             thin("72.38 jag|72.70 kan|72.86 göra|73.14 det", 104) + [("IGEN", "KEY", 73.30, 108)],
             thin("73.72 och", 104) + [("IGEN", "KEY", 74.06, 108)] + thin("74.56 och", 104) + [("IGEN.", "KEY", 74.70, 108)]]),
         dict(t0=82.25, t1=83.95, pos=(110, 330), color="blue", maxw=900, cut_out=True, lines=[

@@ -157,6 +157,14 @@ Wide 1920x1080 and vertical 1080x1920 of every video, source frame rate, H.264 C
   "AI-enhanced". Skin stays natural.
 - **Music starts right away** (fast fade-in at the first frame), ducked under the voice.
 - **Always deliver a 9:16 vertical version** next to the wide one.
+- **Keep the footage fairly raw, with its natural colours.** No grey / teal / desaturated room, no
+  colour restyling, no added grain, no background blur (only a soft blur behind picture cards) and
+  only a very light vignette. The room stays the colour it really is. Colour is only touched where
+  it is needed (a small dim behind text so it stays readable). Sections 2 ("Wall (graded)") and 8
+  above are **overruled** by this.
+- **Voice must sound crisp and clean** ("like Auphonic"): neural speech denoiser
+  (`tools/denoise.py`, DeepFilterNet3), then rumble cut, less boxiness, more presence and air,
+  de-esser, gentle compression. Music sits clearly under the voice.
 
 ## Vertical (9:16) rules
 

@@ -23,7 +23,6 @@ FONT = {"thin": FD + "200.ttf", "key": FD + "800i.ttf", "KEY": FD + "800i.ttf", 
 TRACK = {"thin": -0.012, "key": -0.03, "KEY": -0.022, "wall": -0.03, "med": -0.01}
 
 GLOW = 0.62      # overall strength of the soft bloom around the text (1.0 = very strong)
-BG_TINT = np.float32([1.13, 1.00, 0.86])   # BGR multipliers: push the room towards cool blue-teal
 
 def hexc(h):  # -> BGR float 0..1
     h = h.lstrip("#"); return np.float32([int(h[4:6], 16), int(h[2:4], 16), int(h[0:2], 16)]) / 255
@@ -34,10 +33,9 @@ PAL = {
     "white": dict(core=hexc("#FFFFFF"), hl=hexc("#FFFFFF"), deep=hexc("#F0F3F8"), glow=hexc("#DCE6FF")),
 }
 
-GRADE = ("hqdn3d=1.2:1:3:2.5,"
-         "colortemperature=temperature=4700:mix=0.55,"
-         "eq=gamma=1.08:contrast=1.06:saturation=0.96,"
-         "curves=master='0/0.01 0.22/0.19 0.5/0.52 0.76/0.81 1/0.985'")
+# Owner wants the footage fairly raw: natural colours, no restyling of the room.
+# Only a very small contrast touch so the phone footage does not look flat.
+GRADE = "eq=contrast=1.03:saturation=1.03"
 
 # ----------------------------------------------------------------------------- helpers
 def clamp(x, a=0.0, b=1.0): return a if x < a else b if x > b else x
@@ -137,7 +135,7 @@ class Block:
     def __init__(self, sp):
         self.sp = sp; self.t0, self.t1 = sp["t0"], sp["t1"]
         self.color = sp.get("color", "blue"); self.behind = sp.get("behind", True)
-        self.dim = sp.get("dim", 0.25); self.runs = []
+        self.dim = sp.get("dim", 0.20); self.runs = []
         x0, y = sp["pos"]; align = sp.get("align", "l")
         lines = [list(l) for l in sp["lines"]]
         vert = sp.get("vert")
@@ -146,7 +144,7 @@ class Block:
             flat = [(tx, st, t, SZ.get(st, px)) for ln in lines for (tx, st, t, px) in ln]
             lines = []; cur = []; cw = 0
             for r in flat:
-                if r[1] != "thin":
+                if r[1] != "thin" and not (sp.get("vinline") and r[1] == "KEY"):
                     if cur: lines.append(cur); cur = []; cw = 0
                     lines.append([r]); continue
                 w_ = text_mask(r[0], r[1], r[3])[0].shape[1] + 0.32 * r[3]
@@ -329,7 +327,7 @@ class Edit:
         self.blocks = None; self.cards = None
         yy, xx = np.mgrid[0:OH, 0:OW].astype(np.float32)
         r = np.sqrt(((xx - OW / 2) / (OW / 2)) ** 2 + ((yy - OH * 0.47) / (OH / 2)) ** 2 * 0.75)
-        self.vig = (1 - 0.40 * np.clip((r - 0.42) / 0.95, 0, 1) ** 1.7)[..., None].astype(np.float32)
+        self.vig = (1 - 0.12 * np.clip((r - 0.42) / 0.95, 0, 1) ** 1.7)[..., None].astype(np.float32)
 
     def build(self):
         if self.blocks is None:
@@ -367,15 +365,8 @@ class Edit:
         num = cv2.GaussianBlur(small * (1 - sm_m), (0, 0), 2.4 + 2.2 * foc); den = cv2.GaussianBlur(1 - sm_m, (0, 0), 2.4 + 2.2 * foc)
         den = den[..., None] if den.ndim == 2 else den
         bgb = cv2.resize(num / np.maximum(den, 0.06), (OW, OH), interpolation=cv2.INTER_LINEAR)
-        kb = (0.22 + 0.60 * foc) * (1 - m3)
+        kb = max(0.0, foc - 0.45) * 1.1 * (1 - m3)        # background softens only behind picture cards
         fr = fr * (1 - kb) + bgb * kb
-        # selective grade: cool, desaturated, darker room; warm, brighter, punchier speaker
-        lum = (fr[..., 0:1] * 0.114 + fr[..., 1:2] * 0.587 + fr[..., 2:3] * 0.299)
-        bg = (lum + (fr - lum) * 0.50) * BG_TINT
-        bg = bg * (0.86 + 0.14 * lum)                      # deepen the shadows of the room
-        fg = lum + (fr - lum) * 0.97
-        fg = np.clip(fg * 1.04, 0, 1); fg = fg + 0.05 * fg * (1 - fg) * (2 * fg - 0.5)   # lift + gentle S-curve
-        fr = bg * (1 - m3) + fg * m3
         fr *= self.vig
         fr *= 1 - dim * (1 - 0.80 * m3)
         if act:
@@ -460,7 +451,7 @@ def frames(name, outdir, ts):
         cv2.imwrite(f"{outdir}/{name}_{t:07.2f}.jpg", ed.render(t, src, mat), [cv2.IMWRITE_JPEG_QUALITY, 92])
 
 ENC = ["-c:v", "libx264", "-crf", "8", "-preset", "veryfast", "-pix_fmt", "yuv420p"]          # chunk intermediates
-FINAL = ["-vf", "unsharp=5:5:0.3:5:5:0.0,noise=alls=3:allf=t", "-c:v", "libx264", "-crf", "20", "-preset", "slow",
+FINAL = ["-vf", "null", "-c:v", "libx264", "-crf", "20", "-preset", "slow",
          "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
          "-color_trc", "bt709"]
 
