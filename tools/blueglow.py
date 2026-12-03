@@ -21,6 +21,7 @@ FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "f
 FONT = {"thin": FD + "200.ttf", "key": FD + "800i.ttf", "KEY": FD + "800i.ttf", "wall": FD + "700.ttf", "med": FD + "300.ttf"}
 TRACK = {"thin": -0.012, "key": -0.03, "KEY": -0.022, "wall": -0.03, "med": -0.01}
 
+GLOW = 0.62      # overall strength of the soft bloom around the text (1.0 = very strong)
 BG_TINT = np.float32([1.13, 1.00, 0.86])   # BGR multipliers: push the room towards cool blue-teal
 
 def hexc(h):  # -> BGR float 0..1
@@ -84,7 +85,7 @@ class Run:
         h, w = A.shape; self.x = int(round(x)) - P; self.y = int(round(base_y - base)) - P
         if style in ("thin", "med"):
             col = np.broadcast_to(pal["core"], (h, w, 3)).copy()
-            halo = blur(A, max(1.6, px * 0.035)) * (1 - A) * 0.85
+            halo = blur(A, max(1.4, px * 0.028)) * (1 - A) * 0.5
             gm = None; gw = None
         else:
             # solid lit colour: deeper at the ends of the block, a soft lighter "spotlight" in its middle,
@@ -100,7 +101,7 @@ class Run:
             col = col * (1 - k) + pal["hl"] * k
             rim = np.clip(A - cv2.erode(A, np.ones((3, 3), np.uint8)), 0, 1)[..., None]
             col = col * (1 - 0.30 * rim) + pal["hl"] * 0.30 * rim
-            halo = blur(A, 4.0) * (1 - A) * 0.38
+            halo = blur(A, 3.2) * (1 - A) * 0.26
             gm = 1; gw = max(48, px * 0.42)
         fill = np.dstack([col * A[..., None] + pal["glow"] * halo[..., None] * 0.9, A]).astype(np.float32)
         self.fill = fill
@@ -364,12 +365,12 @@ class Edit:
                 fill = f if fill is None else _over(fill, f)
                 glow = g if glow is None else glow + g
             G = cv2.resize(glow, (OW, OH), interpolation=cv2.INTER_LINEAR)
-            fr += G * (1 - 0.86 * m3)                       # wall bloom, a little spill on him
+            fr += G * GLOW * (1 - 0.86 * m3)                       # wall bloom, a little spill on him
             vis = 1 - m3                                     # text is BEHIND the person
             fr = fr * (1 - fill[..., 3:4] * vis) + fill[..., :3] * vis
             # accent rim light on the edge of the person facing the glow
             edge = np.clip(m - cv2.GaussianBlur(m, (0, 0), 7), 0, 1)[..., None]
-            fr += edge * cv2.resize(cv2.GaussianBlur(glow, (0, 0), 6), (OW, OH)) * 1.6
+            fr += edge * cv2.resize(cv2.GaussianBlur(glow, (0, 0), 6), (OW, OH)) * 1.0
         if cds:
             lay = np.zeros((OH, OW, 4), np.float32)
             for c in cds:
